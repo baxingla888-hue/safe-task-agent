@@ -20,12 +20,12 @@ class AgentTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile(delete=False) as f: path = f.name
         try:
             with patch("sys.stderr"):
-                self.assertEqual(Agent(OfflinePlanner()).run("run: echo ok", log_file=path), 0)
+                self.assertEqual(Agent(OfflinePlanner()).run("run: echo ok", dry_run=False, log_file=path, approve=lambda _: True), 0)
             with open(path, encoding="utf8") as f: self.assertEqual(json.loads(f.readline())["returncode"], 0)
         finally: os.unlink(path)
 
     def test_failure(self):
-        self.assertNotEqual(Agent(OfflinePlanner()).run("run: exit 3"), 0)
+        self.assertEqual(Agent(OfflinePlanner()).run("run: exit 3", dry_run=False, approve=lambda _: True), 3)
 
     def test_dry_run_does_not_execute(self):
         self.assertEqual(Agent(OfflinePlanner()).run("run: touch created", dry_run=True), 0)
