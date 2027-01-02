@@ -7,10 +7,10 @@
 建议 Python 3.11、Linux 或其他具备兼容 shell 的 POSIX 系统。无需 pip 安装依赖。
 
 ```bash
-python3.11 agent.py --task 'run: printf hello'
+python3.11 agent.py --offline-planner --task 'run: printf hello'
 # JSONL 中 result 为 "dry-run"，returncode 为 null；没有运行 printf。
 
-python3.11 agent.py --execute --task 'run: printf hello'
+python3.11 agent.py --offline-planner --execute --task 'run: printf hello'
 # 在交互终端逐条审阅本次全部命令，输入大写 EXECUTE 才会运行。
 # 其他输入、按 Ctrl-D 或不能交互确认，均不执行。
 ```
@@ -20,7 +20,9 @@ python3.11 agent.py --execute --task 'run: printf hello'
 生成器每次调用可能给出不同结果；执行前显示的是**本次**将运行的完整计划，不是上次的预览。
 审阅时命令展示为 JSON 字符串，控制字符和非 ASCII 字符会转义。不要批准看不懂的命令。
 
-不设 `LLM_API_KEY` 使用离线规则。设了 key，则预览也会向所配置的 `LLM_BASE_URL` 发送任务以生成步骤，可能产生 API 费用。`--dry-run` 只表示不运行生成的命令，不代表离线。模型及地址选项见 `.env.example`。不要在任务、命令或日志中放密钥。
+想确保本次任务不发送给模型服务，可加 `--offline-planner`；即使环境里已设 API key，也只用本地规则，无须修改环境。它只控制规划方式，不会限制随后获准执行的命令访问网络。
+
+不设 `LLM_API_KEY` 默认使用离线规则。设了 key 且未加 `--offline-planner` 时，预览也会向所配置的 `LLM_BASE_URL` 发送任务以生成步骤，可能产生 API 费用。`--dry-run` 只表示不运行生成的命令，不代表离线。模型及地址选项见 `.env.example`。不要在任务、命令或日志中放密钥。
 
 ## 运行和测试
 

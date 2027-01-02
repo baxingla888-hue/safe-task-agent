@@ -49,6 +49,23 @@ class PreviewTests(unittest.TestCase):
                 self.assertFalse(self.marker.exists())
         self.assertEqual(len(self.log.read_text().splitlines()), 2)
 
+    def test_offline_planner_overrides_remote_configuration(self):
+        # An unusable non-HTTP endpoint makes accidental remote planning fail
+        # deterministically without contacting any network service.
+        self.env.update(LLM_API_KEY="test-only", LLM_BASE_URL="invalid://unused")
+        out = self.cli("--offline-planner", "--task", self.task)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        step = json.loads(out.stderr)
+        self.assertEqual((step["command"], step["result"]), (self.command, "dry-run"))
+        self.assertFalse(self.marker.exists())
+
+    def test_offline_planner_does_not_bypass_execution_approval(self):
+        self.env.update(LLM_API_KEY="test-only", LLM_BASE_URL="invalid://unused")
+        out = self.cli("--offline-planner", "--execute", "--task", self.task,
+                       stdin="EXECUTE\n")
+        self.assertEqual(out.returncode, 2, out.stderr)
+        self.assertFalse(self.marker.exists())
+
     def test_piped_confirmation_does_not_authorize_execution(self):
         out = self.cli("--task", self.task, "--execute", stdin="EXECUTE\n")
         self.assertEqual(out.returncode, 2, out.stderr)

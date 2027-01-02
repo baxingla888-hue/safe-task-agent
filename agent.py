@@ -142,12 +142,14 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="仅预览步骤（默认）")
     mode.add_argument("--execute", action="store_true", help="在交互终端审阅并批准本次计划后执行")
+    parser.add_argument("--offline-planner", action="store_true",
+                        help="仅用本地规则规划，不向模型服务发送任务（不限制命令本身的网络访问）")
     parser.add_argument("--log-file")
     args = parser.parse_args(argv)
     if args.execute and not (sys.stdin.isatty() and sys.stderr.isatty()):
         print("--execute 需要交互终端；未执行任何命令。", file=sys.stderr)
         return 2
-    if os.getenv("LLM_API_KEY"):
+    if not args.offline_planner and os.getenv("LLM_API_KEY"):
         planner: Planner = OpenAIPlanner(os.environ["LLM_API_KEY"], os.getenv("LLM_BASE_URL", "https://api.openai.com/v1"), os.getenv("LLM_MODEL", "gpt-4o-mini"))
     else:
         planner = OfflinePlanner()
